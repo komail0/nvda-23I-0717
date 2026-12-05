@@ -14,11 +14,11 @@ Roll number `23I-0717`. Plan: [PLAN.md](PLAN.md). Rationale and measured results
 
 **Live service: [http://13.70.25.17:8000](http://13.70.25.17:8000)** (Azure VM, eastasia; offline mode until the replay credentials are set)
 
-**"Get notified" popup (works from anywhere): [http://13.70.25.17:8000/](http://13.70.25.17:8000/)**. Click *Get notified*, enter an `https://` webhook URL, and every new prediction is POSTed to it.
+**Landing page (works from anywhere): [http://13.70.25.17:8000/](http://13.70.25.17:8000/)**. Customer webhooks are registered through the API (`POST /subscriptions`, see below).
 
 | Endpoint | Live link |
 |---|---|
-| Home page with **Get notified** popup | **[http://13.70.25.17:8000/](http://13.70.25.17:8000/)** |
+| Landing page | **[http://13.70.25.17:8000/](http://13.70.25.17:8000/)** |
 | Health | **[http://13.70.25.17:8000/health](http://13.70.25.17:8000/health)** |
 | Readiness | **[http://13.70.25.17:8000/ready](http://13.70.25.17:8000/ready)** |
 | Latest prediction | **[http://13.70.25.17:8000/prediction/latest](http://13.70.25.17:8000/prediction/latest)** |
@@ -92,8 +92,7 @@ You can also run the tests without Docker: `python -m venv .venv && .venv/bin/pi
 | GitHub Actions | [CI runs](https://github.com/komail0/nvda-23I-0717/actions) | tests, image build, GHCR publish |
 | Container image | [ghcr.io/komail0/nvda-23i-0717](https://github.com/komail0/nvda-23I-0717/pkgs/container/nvda-23i-0717) | private, tags `latest`, `main`, `sha-*`, semver |
 
-**Optional "Get notified" (customer webhooks):** open `http://localhost:8000/` and click
-*Get notified*, or call the API directly:
+**Optional "Get notified" (customer webhooks):** register a webhook through the API:
 
 ```bash
 curl -X POST localhost:8000/subscriptions -H 'content-type: application/json' -d '{"url":"https://example.com/hook"}'
