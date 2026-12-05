@@ -305,7 +305,9 @@ Each commit is pushed immediately after creation (CI runs from C13 on).
 | T4 | done | Lead (no agent: user approves one step at a time, so no parallel work existed) | C04+C05: 42 tests pass; walk-forward on v1 selects logistic C=0.003, Brier 0.2489 vs baseline 0.2508 (all 5 folds better) |
 | T6 | done | Agent Runtime | C08 (client/store/agent + mock, since the agent tests use the mock) + C10 (e2e replay); 78 tests pass (verified by lead); agent smoke-tested over real HTTP against the mock: FINISHED, 4 accepted, malformed → INVALID_DATA. `metrics.py` written early by lead (shared by both agents). Agent added late-start bootstrap (train synchronously if OPEN arrives with no model) |
 | T8 | running | Agent Infra | |
-| T5, T7, T9–T16 | not started | n/a | |
+| T7 | done | Lead | C06: tracking.py (MLflow, fail-fast, file-store opt-in when no server), train.py (gate + baseline fallback + CLI), test_promotion (7). Real v1 run: promoted nvda-v1, holdout Brier 0.2470 vs baseline 0.2458 (passes within margin), 8.5 s. Agent tweak: reload after a rejected first candidate (baseline fallback) |
+| T5 | done | Lead (agent not needed) | C07: drift.py + test_drift (8). Thresholds measured on full NVDA history; volume-change KS replaced by volume-level ratio (0.4–2.5) |
+| T9–T16 | not started | n/a | |
 
 ## 9. Plan evolution log
 - 2026-12-05: initial plan written from Documentation.md v2.0 before implementation.

@@ -38,6 +38,9 @@ class Policy:
     drift_ks_pvalue: float = 0.01
     drift_vol_ratio_high: float = 2.0
     drift_vol_ratio_low: float = 0.5
+    drift_volume_ref_window: int = 60   # volume level vs the previous ~3 months (volume trends over years)
+    drift_volume_ratio_low: float = 0.4
+    drift_volume_ratio_high: float = 2.5
     # performance (bias) drift on matured labels
     perf_min_matured: int = 20
     perf_brier_margin: float = 0.05

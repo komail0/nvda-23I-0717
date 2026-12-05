@@ -30,7 +30,39 @@ policy value in `src/nvda/config.py` (`POLICY`). Filled in as each part is built
 - **Regularization grid** (logistic, same walk-forward): C=1.0 → 0.2609; 0.1 → 0.2572; 0.01 → 0.2509; **0.003 → 0.2489**; 0.001 → 0.2484. Weak regularization overfits noise and loses to the baseline. C=0.003 beats the baseline in **all 5 folds**. C=0.001 is only 0.0005 better (within noise) but halves the spread of the probabilities (sd 0.013 vs 0.023), i.e. it is closer to a constant; we keep the model that still uses its features. *Caveat:* C was chosen on the same walk-forward rows, so 0.2489 is mildly optimistic; the unseen 2017-02..2018-02 rows (snapshot v2) serve as the fresh check.
 - **Honest reading:** next-session direction is close to unpredictable. The edge over the baseline is small (~0.002 Brier), and balanced accuracy ~0.50 shows the model mostly leans UP. Its value is calibrated probabilities slightly better than the baseline, not confident calls. This is stated in the README limitations.
 ## 5. Quality gate, promotion and fallback
+Implemented in `src/nvda/train.py` (`train_and_gate`); thresholds in `config.POLICY` (frozen; replay can't override them).
+
+| # | Criterion | Why |
+|---|---|---|
+| 1 | >= 300 labeled rows through as_of, else **BLOCKED** (recorded, retried automatically on later events) | Fewer rows can't fill the walk-forward/holdout split, and the 21-row feature warm-up eats into small samples |
+| 2 | `trained_through <= as_of` | No future information (contract) |
+| 3 | All holdout probabilities finite and in [0,1] | Contract validity of what we would submit |
+| 4 | Holdout Brier <= baseline Brier + 0.005 on the same chronological holdout (last 20% of labeled rows; the candidate is fit on the earlier 80%) | The instructor scores Brier relative to this baseline; the model must not be materially worse than the free alternative |
+| 5 | Holdout Brier <= incumbent Brier + 0.005 (if an ML model serves) | A retrain must not degrade the serving model |
+| 6 | Stored artifact reloads (sha256 verified) and reproduces the holdout probabilities | The promoted file is what actually serves |
+
+- **Why a 0.005 margin, not 0:** with ~200 holdout rows the standard error of a Brier difference between two near-constant models is about 0.003–0.005, so a strict `<` would reject on noise as often as on real degradation. 0.005 is about one standard error. Real degradation (e.g. a model that ignores a regime change) costs far more: the deliberately bad test model is worse by >0.15.
+- **Measured on snapshot v1:** holdout 2016-04-26..2017-02-06 (198 rows): candidate 0.2470, baseline 0.2458. The candidate is 0.0012 *worse* than the baseline here, inside the margin, so it passes. That is consistent with §4: the edge over the baseline is tiny and not stable across periods.
+- **Pass:** refit on every labeled row, save `nvda-vN` (model.joblib + meta.json with sha256, trained_through, data sha256, DVC md5 when trained from the CSV, gate, MLflow run id), atomically switch `current.json`, log PROMOTE in `history.jsonl`. The agent reloads and records PROMOTE with old/new version + hash and `serving_confirmed`.
+- **Fail:** the artifact is kept for provenance but not served; REJECT is logged; the incumbent keeps serving.
+- **Fallback:** if nothing serves yet and the first candidate fails, the causal baseline itself is saved and promoted, so events are PREDICTED rather than abstained (an abstention scores Brier 1). If `current.json` points at a corrupt or missing artifact, `Registry.load_current` falls back to the most recent earlier promoted version (sha256-checked).
+- **Tests (`tests/test_promotion.py`):** a good candidate is promoted and served; a deliberately bad candidate (P(UP)=0.95 always) is rejected and the incumbent stays; a bad first candidate falls back to the baseline; too little data is BLOCKED; bars after as_of are never used; an unreachable MLflow server doesn't block training.
 ## 6. Drift / bias detection and retraining policy
+Implemented in `src/nvda/drift.py` (`check_drift`, the agent's drift_fn). Thresholds were **measured on the full NVDA development history** (1259 sessions; a rolling check every 1–5 sessions, ~190–970 checks) before being frozen.
+
+**Data drift:** current window = the last 20 valid sessions; reference = up to 250 sessions ending at the serving model's training cutoff, never overlapping the current window; >= 60 reference sessions required (else "insufficient samples", no alarm).
+
+| Check | Threshold | False-alarm rate on unshifted history | Detection of injected shift |
+|---|---|---|---|
+| Volatility ratio std(current returns)/std(reference) | outside [0.5, 2.0] | 6.4% | 83% for 3x volatility |
+| Volume level: median(current volume)/median(previous 60 sessions) | outside [0.4, 2.5] | 0.0% | ~100% for 4x volume |
+| KS two-sample test on daily log returns | p < 0.01 | 0.0% | (catches distribution-shape/mean shifts) |
+
+- *Alternatives measured and rejected:* volatility band [0.4, 2.5] (3.6% false alarms, but only 57% detection) and [0.33, 3.0] (0.7% / 41%). We prefer catching real shifts: a false alarm only costs a retrain, and the quality gate stops a worse model from deploying. A KS test on daily volume *changes* never fired, and can't see a sustained volume level shift (only its first day differs), so it was replaced by the volume-level ratio. Volume *levels* are compared with the previous ~3 months only, because NVDA volume trends over years (a 250-day reference would alarm constantly).
+- **Performance (bias) drift:** once >= 20 predictions have matured (labels known only after the next bar is released), the Brier score of the last 20 is compared with the causal baseline's Brier on the same records; drift if worse by > 0.05 (roughly 2 standard errors at n=20, so ordinary bad luck doesn't trigger it).
+- **Malformed data is not drift:** only bars that passed validation reach the drift checks. Invalid rows count as data-quality failures (`nvda_data_validation_failures_total`, its own alert), not as distribution change.
+- **Actionable alert → automatic retrain:** an alert is actionable when drift is newly detected (rising edge), or still detected 10 events after the last alert (cooldown, so a persistent regime gets one more retrain after more post-shift labels exist, without retraining every event). The agent then records RETRAIN_REQUESTED and runs `train_and_gate` in a background thread on all valid visible history (polling and predictions continue). BLOCKED (< 300 labeled rows) stays pending and is retried on every later event until it can run.
+- **DRIFT_UNSAFE** abstention is not used: while drift is detected the incumbent keeps predicting (or the baseline fallback), and `drift_detected` is reported in each envelope. Abstaining scores Brier 1 and isn't justified by drift alone (no abstention for ordinary uncertainty).
 ## 7. Agent: event handling, idempotency, failure handling
 ## 8. Deployment, configuration and secrets
 ## 9. Monitoring and alerting
