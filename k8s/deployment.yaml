@@ -1,0 +1,139 @@
+# Prerequisites (see k8s/README.md): namespace nvda, image loaded into minikube,
+# configmap nvda-data created from data/nvda.csv (the CSV is DVC-tracked, not in git).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nvda
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nvda-config
+  namespace: nvda
+data:  # deployment configuration (no secrets; offline mode needs none)
+  ROLL_NO: "23I-0717"
+  DATA_MODE: offline
+  DATASET_PATH: /data/nvda.csv
+  MODELS_PATH: /models
+  EVIDENCE_PATH: /evidence
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nvda-models
+  namespace: nvda
+spec:
+  accessModes: [ReadWriteOnce]  # single-node minikube: both deployments share it
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 1Gi
+---
+# Exactly one agent: it trains/promotes into the PVC and is the only pod that submits.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nvda-agent
+  namespace: nvda
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: nvda, role: agent}
+  template:
+    metadata:
+      labels: {app: nvda, role: agent}
+    spec:
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: app
+          image: ghcr.io/komail0/nvda-23i-0717:local
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef: {name: nvda-config}
+          env:
+            - {name: AGENT_ENABLED, value: "true"}
+          ports:
+            - containerPort: 8000
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          startupProbe:  # first start trains the bootstrap model
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 15
+            timeoutSeconds: 5  # don't restart a pod just because it is busy
+          readinessProbe:
+            httpGet: {path: /ready, port: 8000}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /data, readOnly: true}
+            - {name: models, mountPath: /models}
+            - {name: evidence, mountPath: /evidence}
+      volumes:
+        - name: data
+          configMap: {name: nvda-data}
+        - name: models
+          persistentVolumeClaim: {claimName: nvda-models}
+        - name: evidence
+          emptyDir: {}
+---
+# API-only replicas (AGENT_ENABLED=false): serve /health, /ready, /metrics, /prediction/latest
+# from the model the agent promoted into the shared PVC; never submit, so scaling is safe.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nvda-api
+  namespace: nvda
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: nvda, role: api}
+  template:
+    metadata:
+      labels: {app: nvda, role: api}
+    spec:
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: app
+          image: ghcr.io/komail0/nvda-23i-0717:local
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef: {name: nvda-config}
+          env:
+            - {name: AGENT_ENABLED, value: "false"}
+          ports:
+            - containerPort: 8000
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          startupProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            periodSeconds: 15
+            timeoutSeconds: 5  # don't restart a pod just because it is busy
+          readinessProbe:  # 503 until the agent has promoted a model into the PVC
+            httpGet: {path: /ready, port: 8000}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          volumeMounts:
+            - {name: data, mountPath: /data, readOnly: true}
+            - {name: models, mountPath: /models, readOnly: true}
+            - {name: evidence, mountPath: /evidence}
+      volumes:
+        - name: data
+          configMap: {name: nvda-data}
+        - name: models
+          persistentVolumeClaim: {claimName: nvda-models}
+        - name: evidence
+          emptyDir: {}

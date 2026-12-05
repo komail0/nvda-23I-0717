@@ -1,0 +1,270 @@
+# Kubernetes (minikube) deployment, probes, scaling and self-healing evidence for nvda-23I-0717
+
+### 2026-12-05T07:47:10Z $ minikube version
+minikube version: v1.39.0
+
+### 2026-12-05T07:47:11Z $ kubectl version
+Server Version: v1.37.0
+
+### 2026-12-05T07:47:11Z $ kubectl -n nvda get deploy,pods,svc,hpa,pvc -o wide
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                SELECTOR
+deployment.apps/nvda-agent   1/1     1            1           71s   app          ghcr.io/komail0/nvda-23i-0717:local   app=nvda,role=agent
+deployment.apps/nvda-api     1/1     1            1           71s   app          ghcr.io/komail0/nvda-23i-0717:local   app=nvda,role=api
+
+NAME                              READY   STATUS    RESTARTS   AGE   IP           NODE       NOMINATED NODE   READINESS GATES
+pod/nvda-agent-5d876688b7-rlgwm   1/1     Running   0          71s   10.244.0.5   minikube   <none>           <none>
+pod/nvda-api-6f997d594c-6m28c     1/1     Running   0          71s   10.244.0.4   minikube   <none>           <none>
+
+NAME               TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+service/nvda-api   ClusterIP   10.98.237.96   <none>        8000/TCP   71s   app=nvda,role=api
+
+NAME                                           REFERENCE             TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/nvda-api   Deployment/nvda-api   cpu: <unknown>/50%   1         4         1          71s
+
+NAME                                STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE   VOLUMEMODE
+persistentvolumeclaim/nvda-models   Bound    pvc-2b102670-3bb7-4e79-a85a-00faf606fa25   1Gi        RWO            standard       <unset>                 71s   Filesystem
+
+### 2026-12-05T07:47:12Z $ kubectl -n nvda describe pod/nvda-agent-5d876688b7-rlgwm | grep probes/conditions
+Name:             nvda-agent-5d876688b7-rlgwm
+    Restart Count:  0
+    Liveness:   http-get http://:8000/health delay=0s timeout=1s period=15s successThreshold=1 failureThreshold=3
+    Readiness:  http-get http://:8000/ready delay=0s timeout=1s period=10s successThreshold=1 failureThreshold=3
+    Startup:    http-get http://:8000/health delay=0s timeout=1s period=5s successThreshold=1 failureThreshold=36
+  Ready                       True 
+  ContainersReady             True 
+  Warning  Unhealthy         28s (x2 over 33s)  kubelet            spec.containers{app}: Startup probe failed: Get "http://10.244.0.5:8000/health": dial tcp 10.244.0.5:8000: connect: connection refused
+
+### 2026-12-05T07:47:13Z $ kubectl -n nvda describe pod/nvda-api-6f997d594c-6m28c | grep probes/conditions
+Name:             nvda-api-6f997d594c-6m28c
+    Restart Count:  0
+    Liveness:   http-get http://:8000/health delay=0s timeout=1s period=15s successThreshold=1 failureThreshold=3
+    Readiness:  http-get http://:8000/ready delay=0s timeout=1s period=10s successThreshold=1 failureThreshold=3
+    Startup:    http-get http://:8000/health delay=0s timeout=1s period=5s successThreshold=1 failureThreshold=24
+  Ready                       True 
+  ContainersReady             True 
+  Warning  Unhealthy         18s (x4 over 33s)  kubelet            spec.containers{app}: Startup probe failed: Get "http://10.244.0.4:8000/health": dial tcp 10.244.0.4:8000: connect: connection refused
+
+### 2026-12-05T07:47:13Z $ kubectl run curl: GET /health /ready /agent/status via service nvda-api
+GET /health -> {"status":"ok","roll_no":"23I-0717"} [200]
+GET /ready -> {"ready":true,"model_version":"nvda-v1"} [200]
+GET /agent/status -> {"roll_no":"23I-0717","last_event_id":null,"state":"API_ONLY","last_action":null,"model_version":"nvda-v1","drift_detected":null,"last_receipt_id":null,"mode":"offline","phase":null,"retraining":false,"retrain_pending":false,"last_error":null} [200]
+
+### 2026-12-05T07:47:34Z $ kubectl -n nvda exec deploy/nvda-agent -- ls /models
+current.json
+history.jsonl
+mlruns
+nvda-v1
+
+## Rolled pods after adding probe timeouts (kubectl apply -f k8s/deployment.yaml). Model nvda-v1 reloaded from the PVC; no retrain.
+
+### 2026-12-05T07:48:21Z $ kubectl -n nvda get deploy,pods,hpa
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/nvda-agent   1/1     1            1           2m21s
+deployment.apps/nvda-api     1/1     1            1           2m21s
+
+NAME                              READY   STATUS    RESTARTS   AGE
+pod/nvda-agent-5559449b7f-lzw82   1/1     Running   0          36s
+pod/nvda-api-7f85c66895-bhzwn     1/1     Running   0          37s
+
+NAME                                           REFERENCE             TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/nvda-api   Deployment/nvda-api   cpu: <unknown>/50%   1         4         1          2m21s
+
+## HPA scaling demo: in-cluster load generator, 8 parallel curl loops on http://nvda-api:8000/metrics
+
+### 2026-12-05T07:48:22Z $ kubectl -n nvda run loadgen --image=curlimages/curl:8.11.1 --restart=Never -- sh -c 'for i in 1 2 3 4 5 6 7 8; do (while true; do curl -s -o /dev/null http://nvda-api:8000/metrics; done) & done; wait'
+pod/loadgen created
+
+### 2026-12-05T07:48:37Z $ kubectl -n nvda get hpa,pods (under load, sample 1)
+nvda-api   Deployment/nvda-api   cpu: <unknown>/50%   1     4     1     2m37s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     53s
+
+### 2026-12-05T07:48:55Z $ kubectl -n nvda get hpa,pods (under load, sample 2)
+nvda-api   Deployment/nvda-api   cpu: <unknown>/50%   1     4     1     2m54s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     71s
+
+### 2026-12-05T07:49:11Z $ kubectl -n nvda get hpa,pods (under load, sample 3)
+nvda-api   Deployment/nvda-api   cpu: <unknown>/50%   1     4     1     3m10s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     87s
+
+### 2026-12-05T07:49:29Z $ kubectl -n nvda get hpa,pods (under load, sample 4)
+nvda-api   Deployment/nvda-api   cpu: <unknown>/50%   1     4     1     3m28s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     104s
+
+### 2026-12-05T07:49:44Z $ kubectl -n nvda get hpa,pods (under load, sample 5)
+nvda-api   Deployment/nvda-api   cpu: <unknown>/50%   1     4     1     3m44s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     2m
+
+### 2026-12-05T07:50:02Z $ kubectl -n nvda get hpa,pods (under load, sample 6)
+nvda-api   Deployment/nvda-api   cpu: <unknown>/50%   1     4     1     4m2s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     2m18s
+
+### 2026-12-05T07:50:18Z $ kubectl -n nvda get hpa,pods (under load, sample 7)
+nvda-api   Deployment/nvda-api   cpu: 468%/50%   1     4     1     4m18s
+nvda-api-7f85c66895-bhzwn   1/1   Running             0     2m34s
+nvda-api-7f85c66895-blvnm   0/1   Running             0     1s
+nvda-api-7f85c66895-mh4sr   0/1   ContainerCreating   0     1s
+nvda-api-7f85c66895-tkqxk   0/1   Running             0     1s
+
+### 2026-12-05T07:50:36Z $ kubectl -n nvda get hpa,pods (under load, sample 8)
+nvda-api   Deployment/nvda-api   cpu: 468%/50%   1     4     4     4m36s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     2m52s
+nvda-api-7f85c66895-blvnm   0/1   Running   0     19s
+nvda-api-7f85c66895-mh4sr   0/1   Running   0     19s
+nvda-api-7f85c66895-tkqxk   0/1   Running   0     19s
+
+### 2026-12-05T07:50:54Z $ kubectl -n nvda get hpa,pods (under load, sample 9)
+nvda-api   Deployment/nvda-api   cpu: 468%/50%   1     4     4     4m53s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     3m10s
+nvda-api-7f85c66895-blvnm   1/1   Running   0     37s
+nvda-api-7f85c66895-mh4sr   1/1   Running   0     37s
+nvda-api-7f85c66895-tkqxk   1/1   Running   0     37s
+
+### 2026-12-05T07:51:10Z $ kubectl -n nvda get hpa,pods (under load, sample 10)
+nvda-api   Deployment/nvda-api   cpu: 468%/50%   1     4     4     5m10s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     3m27s
+nvda-api-7f85c66895-blvnm   1/1   Running   0     54s
+nvda-api-7f85c66895-mh4sr   1/1   Running   0     54s
+nvda-api-7f85c66895-tkqxk   1/1   Running   0     54s
+
+### 2026-12-05T07:51:29Z $ kubectl -n nvda get hpa,pods (under load, sample 11)
+nvda-api   Deployment/nvda-api   cpu: 398%/50%   1     4     4     5m28s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     3m45s
+nvda-api-7f85c66895-blvnm   1/1   Running   0     72s
+nvda-api-7f85c66895-mh4sr   1/1   Running   0     72s
+nvda-api-7f85c66895-tkqxk   1/1   Running   0     72s
+
+### 2026-12-05T07:51:45Z $ kubectl -n nvda get hpa,pods (under load, sample 12)
+nvda-api   Deployment/nvda-api   cpu: 398%/50%   1     4     4     5m44s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     4m
+nvda-api-7f85c66895-blvnm   1/1   Running   0     87s
+nvda-api-7f85c66895-mh4sr   1/1   Running   0     87s
+nvda-api-7f85c66895-tkqxk   1/1   Running   0     87s
+
+### 2026-12-05T07:52:02Z $ kubectl -n nvda get hpa,pods (under load, sample 13)
+nvda-api   Deployment/nvda-api   cpu: 398%/50%   1     4     4     6m2s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     4m18s
+nvda-api-7f85c66895-blvnm   1/1   Running   0     105s
+nvda-api-7f85c66895-mh4sr   1/1   Running   0     105s
+nvda-api-7f85c66895-tkqxk   1/1   Running   0     105s
+
+### 2026-12-05T07:52:18Z $ kubectl -n nvda get hpa,pods (under load, sample 14)
+nvda-api   Deployment/nvda-api   cpu: 398%/50%   1     4     4     6m18s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     4m34s
+nvda-api-7f85c66895-blvnm   1/1   Running   0     2m1s
+nvda-api-7f85c66895-mh4sr   1/1   Running   0     2m1s
+nvda-api-7f85c66895-tkqxk   1/1   Running   0     2m1s
+
+### 2026-12-05T07:52:36Z $ kubectl -n nvda get hpa,pods (under load, sample 15)
+nvda-api   Deployment/nvda-api   cpu: 346%/50%   1     4     4     6m36s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     4m52s
+nvda-api-7f85c66895-blvnm   1/1   Running   0     2m19s
+nvda-api-7f85c66895-mh4sr   1/1   Running   0     2m19s
+nvda-api-7f85c66895-tkqxk   1/1   Running   0     2m19s
+
+### 2026-12-05T07:52:52Z $ kubectl -n nvda get hpa,pods (under load, sample 16)
+nvda-api   Deployment/nvda-api   cpu: 346%/50%   1     4     4     6m51s
+nvda-api-7f85c66895-bhzwn   1/1   Running   0     5m8s
+nvda-api-7f85c66895-blvnm   1/1   Running   0     2m35s
+nvda-api-7f85c66895-mh4sr   1/1   Running   0     2m35s
+nvda-api-7f85c66895-tkqxk   1/1   Running   0     2m35s
+
+### 2026-12-05T07:52:58Z $ kubectl -n nvda get pods -l role=api -o wide (all replicas behind service)
+NAME                        READY   STATUS    RESTARTS   AGE     IP            NODE       NOMINATED NODE   READINESS GATES
+nvda-api-7f85c66895-bhzwn   1/1     Running   0          5m13s   10.244.0.7    minikube   <none>           <none>
+nvda-api-7f85c66895-blvnm   1/1     Running   0          2m40s   10.244.0.10   minikube   <none>           <none>
+nvda-api-7f85c66895-mh4sr   1/1     Running   0          2m40s   10.244.0.12   minikube   <none>           <none>
+nvda-api-7f85c66895-tkqxk   1/1     Running   0          2m40s   10.244.0.11   minikube   <none>           <none>
+
+### 2026-12-05T07:52:58Z $ kubectl -n nvda get endpoints nvda-api
+NAME       ENDPOINTS                                                        AGE
+nvda-api   10.244.0.10:8000,10.244.0.11:8000,10.244.0.12:8000 + 1 more...   6m58s
+
+### 2026-12-05T07:52:59Z $ kubectl -n nvda describe hpa nvda-api | events
+Events:
+  Type     Reason                        Age                    From                       Message
+  ----     ------                        ----                   ----                       -------
+  Warning  FailedGetResourceMetric       4m50s (x9 over 6m58s)  horizontal-pod-autoscaler  failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server is currently unable to handle the request (get pods.metrics.k8s.io)
+  Warning  FailedComputeMetricsReplicas  4m50s (x9 over 6m58s)  horizontal-pod-autoscaler  invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server is currently unable to handle the request (get pods.metrics.k8s.io)
+  Warning  FailedComputeMetricsReplicas  4m1s (x3 over 4m33s)   horizontal-pod-autoscaler  invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+  Warning  FailedGetResourceMetric       3m46s (x4 over 4m33s)  horizontal-pod-autoscaler  failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+  Normal   SuccessfulRescale             2m41s                  horizontal-pod-autoscaler  New size: 4; reason: cpu resource utilization (percentage of request) above target
+
+### 2026-12-05T07:52:59Z $ kubectl -n nvda delete pod loadgen
+pod "loadgen" deleted from nvda namespace
+
+## Self-healing: delete one api pod while scaled; the Deployment replaces it
+
+### 2026-12-05T07:53:02Z $ kubectl -n nvda delete pod/nvda-api-7f85c66895-bhzwn
+pod "nvda-api-7f85c66895-bhzwn" deleted from nvda namespace
+
+### 2026-12-05T07:53:05Z $ kubectl -n nvda get pods -l role=api (3 s later)
+NAME                        READY   STATUS    RESTARTS   AGE
+nvda-api-7f85c66895-blvnm   1/1     Running   0          2m48s
+nvda-api-7f85c66895-mh4sr   1/1     Running   0          2m48s
+nvda-api-7f85c66895-tkqxk   1/1     Running   0          2m48s
+nvda-api-7f85c66895-xpmgv   0/1     Running   0          4s
+
+### 2026-12-05T07:53:18Z $ kubectl -n nvda get pods -l role=api (replacement Ready)
+NAME                        READY   STATUS    RESTARTS   AGE
+nvda-api-7f85c66895-blvnm   1/1     Running   0          3m
+nvda-api-7f85c66895-mh4sr   1/1     Running   0          3m
+nvda-api-7f85c66895-tkqxk   1/1     Running   0          3m
+nvda-api-7f85c66895-xpmgv   1/1     Running   0          16s
+
+## Scale-down after load stopped (scaleDown stabilizationWindowSeconds=60)
+
+### 2026-12-05T07:53:18Z $ kubectl -n nvda get hpa (no load, sample 1)
+nvda-api   Deployment/nvda-api   cpu: 348%/50%   1     4     4     7m18s
+ready api replicas: 4
+
+### 2026-12-05T07:53:41Z $ kubectl -n nvda get hpa (no load, sample 2)
+nvda-api   Deployment/nvda-api   cpu: 373%/50%   1     4     4     7m40s
+ready api replicas: 4
+
+### 2026-12-05T07:54:01Z $ kubectl -n nvda get hpa (no load, sample 3)
+nvda-api   Deployment/nvda-api   cpu: 373%/50%   1     4     4     8m
+ready api replicas: 4
+
+### 2026-12-05T07:54:24Z $ kubectl -n nvda get hpa (no load, sample 4)
+nvda-api   Deployment/nvda-api   cpu: 373%/50%   1     4     4     8m23s
+ready api replicas: 4
+
+### 2026-12-05T07:54:46Z $ kubectl -n nvda get hpa (no load, sample 5)
+nvda-api   Deployment/nvda-api   cpu: 58%/50%   1     4     4     8m45s
+ready api replicas: 4
+
+### 2026-12-05T07:55:06Z $ kubectl -n nvda get hpa (no load, sample 6)
+nvda-api   Deployment/nvda-api   cpu: 58%/50%   1     4     4     9m6s
+ready api replicas: 4
+
+### 2026-12-05T07:55:29Z $ kubectl -n nvda get hpa (no load, sample 7)
+nvda-api   Deployment/nvda-api   cpu: 58%/50%   1     4     4     9m28s
+ready api replicas: 4
+
+### 2026-12-05T07:55:51Z $ kubectl -n nvda get hpa (no load, sample 8)
+nvda-api   Deployment/nvda-api   cpu: 2%/50%   1     4     4     9m50s
+ready api replicas: 4
+
+### 2026-12-05T07:56:12Z $ kubectl -n nvda get hpa (no load, sample 9)
+nvda-api   Deployment/nvda-api   cpu: 2%/50%   1     4     4     10m
+ready api replicas: 4
+
+### 2026-12-05T07:56:34Z $ kubectl -n nvda get hpa (no load, sample 10)
+nvda-api   Deployment/nvda-api   cpu: 2%/50%   1     4     4     10m
+ready api replicas: 1
+
+### 2026-12-05T07:56:34Z $ kubectl -n nvda describe hpa nvda-api | rescale events
+  Normal   SuccessfulRescale             6m16s                 horizontal-pod-autoscaler  New size: 4; reason: cpu resource utilization (percentage of request) above target
+  Normal   SuccessfulRescale             6s                    horizontal-pod-autoscaler  New size: 1; reason: All metrics below target
+
+### 2026-12-05T07:56:34Z $ kubectl -n nvda get deploy,pods,hpa
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/nvda-agent   1/1     1            1           10m
+deployment.apps/nvda-api     1/1     1            1           10m
+
+NAME                              READY   STATUS    RESTARTS   AGE
+pod/nvda-agent-5559449b7f-lzw82   1/1     Running   0          8m49s
+pod/nvda-api-7f85c66895-tkqxk     1/1     Running   0          6m17s
+
+NAME                                           REFERENCE             TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+horizontalpodautoscaler.autoscaling/nvda-api   Deployment/nvda-api   cpu: 2%/50%   1         4         4          10m
