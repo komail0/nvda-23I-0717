@@ -10,6 +10,26 @@ Roll number `23I-0717`. Plan: [PLAN.md](PLAN.md). Rationale and measured results
 
 > Simulated research service. Not investment advice, no trading, no guarantee of returns.
 
+## Live deployment
+
+**Live service: [http://13.70.25.17:8000](http://13.70.25.17:8000)** (Azure VM, eastasia; offline mode until the replay credentials are set)
+
+| Endpoint | Live link |
+|---|---|
+| Home page with **Get notified** popup | **[http://13.70.25.17:8000/](http://13.70.25.17:8000/)** |
+| Health | **[http://13.70.25.17:8000/health](http://13.70.25.17:8000/health)** |
+| Readiness | **[http://13.70.25.17:8000/ready](http://13.70.25.17:8000/ready)** |
+| Latest prediction | **[http://13.70.25.17:8000/prediction/latest](http://13.70.25.17:8000/prediction/latest)** |
+| Agent status | **[http://13.70.25.17:8000/agent/status](http://13.70.25.17:8000/agent/status)** |
+| Prometheus metrics | **[http://13.70.25.17:8000/metrics](http://13.70.25.17:8000/metrics)** |
+| Interactive API docs | **[http://13.70.25.17:8000/docs](http://13.70.25.17:8000/docs)** |
+
+Only port 8000 is public. Grafana, Prometheus, Alertmanager and MLflow on the server are
+reachable through an SSH tunnel only. Alertmanager has no login and could be used to
+silence alerts, and Grafana uses the admin password, so they are not exposed:
+`ssh -L 3001:localhost:3001 -L 9091:localhost:9091 -L 9093:localhost:9093 -L 5001:localhost:5001 azureuser@13.70.25.17`,
+then use the local links below. Deployment and verification: [challenge.md](challenge.md).
+
 ## Start
 
 Requires Docker with Compose v2, `make`, and the GitHub CLI (`gh`, logged in with read
@@ -60,13 +80,15 @@ You can also run the tests without Docker: `python -m venv .venv && .venv/bin/pi
 
 ## Ports and endpoints
 
-| Service | Host port | |
+| Service | Link (local run, or through the SSH tunnel) | |
 |---|---|---|
-| App (FastAPI) | **8000** | `GET /health`, `/ready`, `/prediction/latest`, `/metrics`, `/agent/status` |
-| MLflow | 5001 | experiment `nvda-direction` |
-| Prometheus | 9091 | scrapes `app:8000/metrics` every 5 s; alert rules in `monitoring/alerts.yml` |
-| Alertmanager | 9093 | routes every alert to Slack (webhook read from `.env`) |
-| Grafana | 3001 | provisioned "NVDA Market Intelligence" dashboard (user `admin`, password from `GRAFANA_ADMIN_PASSWORD`) |
+| App (FastAPI) | **[http://localhost:8000](http://localhost:8000)** ([API docs](http://localhost:8000/docs)) | `GET /health`, `/ready`, `/prediction/latest`, `/metrics`, `/agent/status` |
+| Grafana | **[http://localhost:3001](http://localhost:3001)** | provisioned "NVDA Market Intelligence" dashboard (user `admin`, password from `GRAFANA_ADMIN_PASSWORD`) |
+| Prometheus | **[http://localhost:9091](http://localhost:9091)** ([targets](http://localhost:9091/targets), [alerts](http://localhost:9091/alerts)) | scrapes `app:8000/metrics` every 5 s; alert rules in `monitoring/alerts.yml` |
+| Alertmanager | **[http://localhost:9093](http://localhost:9093)** | routes every alert to Slack (webhook read from `.env`) |
+| MLflow | **[http://localhost:5001](http://localhost:5001)** | experiment `nvda-direction` |
+| GitHub Actions | [CI runs](https://github.com/komail0/nvda-23I-0717/actions) | tests, image build, GHCR publish |
+| Container image | [ghcr.io/komail0/nvda-23i-0717](https://github.com/komail0/nvda-23I-0717/pkgs/container/nvda-23i-0717) | private, tags `latest`, `main`, `sha-*`, semver |
 
 **Optional "Get notified" (customer webhooks):** open `http://localhost:8000/` and click
 *Get notified*, or call the API directly:

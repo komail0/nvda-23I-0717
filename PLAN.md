@@ -314,7 +314,7 @@ Each commit is pushed immediately after creation (CI runs from C13 on).
 | T13 | done | Lead (no Docs agent: drafting alone was faster than briefing one) | C16: README, DECISIONS §1/§8/§10, submission.json (11 keys), prompts P014 + reflection, redacted transcript; 3 README claims corrected against the code before commit |
 | T15 | done | Agent Infra | C18: Minikube v1.39 / k8s v1.37; HPA 1→4→1 under load, deleted pod replaced and Ready in 16 s; ~25 min lost to the first kicbase image download |
 | T16 | done | Lead | C19: fresh clone of 0019b05 → `make data` (md5 OK) → image build → pytest 99 passed/1 skipped (real-CSV test, data excluded from image); main stack rebuilt, `/ready` 200 nvda-v3, `make test` 100 passed after making the real-data test read DATASET_PATH; tag v1.0.0 |
-| T14 | waiting | Lead | exercise text not yet issued (M4); challenge.md lands as C17 after the tag |
+| T14 | done | Lead | exercise = the deployment itself: Azure VM 13.70.25.17 (eastasia, B2ls_v2), verified from outside; 3 deployment problems diagnosed and fixed (challenge.md §3); tag v1.1.0 |
 
 ## 9. Plan evolution log
 - 2026-12-05: initial plan written from Documentation.md v2.0 before implementation.
@@ -323,3 +323,6 @@ Each commit is pushed immediately after creation (CI runs from C13 on).
 - 2026-12-05: Step 9 (k8s) delegated to the Infra agent in parallel with Step 8; first `minikube start` needed ~25 min (kicbase + k8s images), so Step 10 docs started before Step 9 finished.
 - 2026-12-05: freeze `v1.0.0` tagged before `challenge.md`: the exercise had not been issued. The challenge is added after the tag; the final SHA handed in is the commit that contains it.
 - 2026-12-05: hosting decided outside the repo (`../step11.md` §6): Azure for Students VM running the `v1.0.0` code; no repo changes needed.
+- 2026-12-05: after v1.0.0, at the user's request: optional "Get notified" customer webhooks (DECISIONS §12); README live and service links.
+- 2026-12-05: exercise issued as "the deployment itself"; Step 11 (Azure) became challenge.md. MLflow `--workers=1` came out of the deployment's diagnosis. Final tag `v1.1.0`.
+
