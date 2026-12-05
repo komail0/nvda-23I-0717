@@ -6,8 +6,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 *.egg-info/
-# data lives in DVC, not Git
-/data/nvda.csv
 # local runtime state
 mlruns/
 mlflow.db
