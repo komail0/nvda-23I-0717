@@ -311,10 +311,15 @@ Each commit is pushed immediately after creation (CI runs from C13 on).
 | T10 | done | Lead | `docker compose up --build -d`: 5 services up, app healthy; offline agent bootstraps nvda-v1 and logs the MLflow run (DVC md5 as data version); Prometheus target up; Grafana proxies queries; Alertmanager config hides the webhook; `make test` in image 98 passed/1 skipped; `make train` → nvda-v2 promoted and served without restart; down/up keeps all volumes and the model. Two bugs found and fixed (gate in-sample incumbent; MLflow startup race), then step-7 volumes reset for clean lineage |
 | T11 | done | Lead | C14: snapshot v2 (1259 rows, md5 42b76342), tag data-v2, release cache v1+v2; `make train` → nvda-v3 promoted; fresh OOS check: old model 0.2444 vs baseline 0.2499 on unseen 2017-18 rows; manifests + MLflow export (3 runs) |
 | T12 | done | Lead | C15: mock replay (isolated compose project) 24/24 accepted, 1 INVALID_DATA abstention, drift at evt-0023 → background retrain → promoted, 33/33 evidence accepted; Slack: 3 alerts delivered + user screenshot; Grafana screenshot via Playwright; fix: nvda_baseline_brier was never set |
-| T15 | running | Agent Infra | k8s |
-| T13, T14, T16 | not started | n/a | |
+| T13 | done | Lead (no Docs agent: drafting alone was faster than briefing one) | C16: README, DECISIONS §1/§8/§10, submission.json (11 keys), prompts P014 + reflection, redacted transcript; 3 README claims corrected against the code before commit |
+| T15 | done | Agent Infra | C18: Minikube v1.39 / k8s v1.37; HPA 1→4→1 under load, deleted pod replaced and Ready in 16 s; ~25 min lost to the first kicbase image download |
+| T16 | done | Lead | C19: fresh clone of 0019b05 → `make data` (md5 OK) → image build → pytest 99 passed/1 skipped (real-CSV test, data excluded from image); main stack rebuilt, `/ready` 200 nvda-v3, `make test` 100 passed after making the real-data test read DATASET_PATH; tag v1.0.0 |
+| T14 | waiting | Lead | exercise text not yet issued (M4); challenge.md lands as C17 after the tag |
 
 ## 9. Plan evolution log
 - 2026-12-05: initial plan written from Documentation.md v2.0 before implementation.
 - 2026-12-05: `mine.md`/`decision.md` moved outside the repo (user request); plan split into `../step1.md`…`../step10.md`, hosting options in `../step11.md`.
 - 2026-12-05: decisions D1–D12 answered: 150 min; single `PLAN.md`; repo **private** + instructor collaborators; data out of Git (Release-hosted DVC cache); K8s bonus in scope; GHCR visibility verified via API after first publish.
+- 2026-12-05: Step 9 (k8s) delegated to the Infra agent in parallel with Step 8; first `minikube start` needed ~25 min (kicbase + k8s images), so Step 10 docs started before Step 9 finished.
+- 2026-12-05: freeze `v1.0.0` tagged before `challenge.md`: the exercise had not been issued. The challenge is added after the tag; the final SHA handed in is the commit that contains it.
+- 2026-12-05: hosting decided outside the repo (`../step11.md` §6): Azure for Students VM running the `v1.0.0` code; no repo changes needed.

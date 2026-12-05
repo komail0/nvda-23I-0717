@@ -1,6 +1,7 @@
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 
 import pytest
@@ -83,7 +84,7 @@ def test_load_csv_multi_ticker_and_case(tmp_path):
 
 
 def test_real_dataset_is_clean_if_present():
-    p = Path(__file__).parents[1] / "data" / "nvda.csv"
+    p = Path(os.environ.get("DATASET_PATH") or Path(__file__).parents[1] / "data" / "nvda.csv")
     if not p.exists():
         pytest.skip("data/nvda.csv not pulled")
     rep = validate_bars(load_csv(str(p)))
