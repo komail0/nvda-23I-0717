@@ -32,6 +32,7 @@ class Policy:
     # quality gate: candidate holdout Brier may exceed baseline/incumbent by at most this
     gate_brier_margin_vs_baseline: float = 0.005
     gate_brier_margin_vs_incumbent: float = 0.005
+    gate_min_unseen_rows: int = 20      # incumbent compared only on rows after its training cutoff
     # data drift
     drift_reference_window: int = 250   # ~1 trading year of training data
     drift_current_window: int = 20      # ~1 trading month of recent valid bars

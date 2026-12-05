@@ -9,7 +9,8 @@ Gate (all must hold, thresholds in config.POLICY, rationale in DECISIONS.md §5)
   2. trained_through <= as_of
   3. every holdout probability finite and within [0, 1]
   4. holdout Brier <= baseline Brier + margin   (same holdout rows)
-  5. holdout Brier <= incumbent Brier + margin  (if an ML incumbent serves)
+  5. Brier <= incumbent Brier + margin on holdout rows the incumbent never trained on
+     (rows dated >= its trained_through; skipped if fewer than gate_min_unseen_rows)
   6. the saved artifact reloads (sha256 verified) and reproduces the probabilities
 Pass -> refit on all labeled rows, save, promote. Fail -> incumbent keeps serving.
 If nothing serves yet and the candidate fails, the causal baseline is promoted
@@ -75,13 +76,19 @@ def train_and_gate(bars: list[dict], as_of: str, trigger: dict, *, settings: Set
     p_b = causal_baseline(y, policy)[cut:]
     cm, bm = metrics(yho, p_c), metrics(yho, p_b)
 
+    # Scoring the incumbent on rows it was trained on would flatter it (in-sample), so both
+    # models are compared only on holdout rows after the incumbent's training cutoff.
     incumbent = registry.load_current()
-    inc_brier, inc_meta = None, None
+    inc_brier = cand_unseen_brier = inc_meta = None
+    unseen_n = 0
     if incumbent and incumbent[1].get("family") != "baseline":
         inc_model, inc_meta = incumbent
-        p_i = inc_model.predict_proba(Xho)[:, 1]
-        res["incumbent_metrics"] = {"version": inc_meta["version"], **metrics(yho, p_i)}
-        inc_brier = _brier(p_i, yho)
+        unseen = Xho.index >= inc_meta["trained_through"]
+        unseen_n = int(unseen.sum())
+        if unseen_n >= policy.gate_min_unseen_rows:
+            p_i = inc_model.predict_proba(Xho[unseen])[:, 1]
+            res["incumbent_metrics"] = {"version": inc_meta["version"], **metrics(yho[unseen], p_i)}
+            inc_brier, cand_unseen_brier = _brier(p_i, yho[unseen]), _brier(p_c[unseen], yho[unseen])
 
     gate = {
         "labeled_rows": int(len(y)), "min_train_rows": policy.min_train_rows,
@@ -92,8 +99,13 @@ def train_and_gate(bars: list[dict], as_of: str, trigger: dict, *, settings: Set
         "margin_vs_baseline": policy.gate_brier_margin_vs_baseline,
         "beats_baseline": cm["brier"] <= bm["brier"] + policy.gate_brier_margin_vs_baseline,
         "incumbent_version": inc_meta["version"] if inc_meta else None, "incumbent_brier": inc_brier,
+        "candidate_brier_on_unseen": cand_unseen_brier, "unseen_rows": unseen_n,
+        "min_unseen_rows": policy.gate_min_unseen_rows,
+        "incumbent_check": ("compared" if inc_brier is not None else
+                            "skipped: no ML incumbent" if inc_meta is None else
+                            f"skipped: {unseen_n} unseen rows < {policy.gate_min_unseen_rows}"),
         "margin_vs_incumbent": policy.gate_brier_margin_vs_incumbent,
-        "beats_incumbent": inc_brier is None or cm["brier"] <= inc_brier + policy.gate_brier_margin_vs_incumbent,
+        "beats_incumbent": inc_brier is None or cand_unseen_brier <= inc_brier + policy.gate_brier_margin_vs_incumbent,
     }
 
     # final model: refit on every labeled row, then check the stored artifact round-trips

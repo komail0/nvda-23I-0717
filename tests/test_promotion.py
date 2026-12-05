@@ -16,7 +16,7 @@ def signal_bars(n=600, seed=1):
     rng = np.random.default_rng(seed)
     r = np.zeros(n)
     for i in range(1, n):
-        r[i] = 0.35 * r[i - 1] + rng.normal(0, 0.02)
+        r[i] = 0.6 * r[i - 1] + rng.normal(0, 0.02)
     bars = make_bars(n, seed=seed)
     close = 100 * np.exp(np.cumsum(r))
     for b, c in zip(bars, close):
@@ -54,9 +54,10 @@ def test_good_candidate_is_promoted_and_served(settings):
 
 def test_bad_candidate_rejected_incumbent_keeps_serving(settings, bad_family):
     bars = signal_bars()
-    first = train_and_gate(bars, bars[-1]["date"], {"type": "test"}, settings=settings)
+    first = train_and_gate(bars, bars[480]["date"], {"type": "test"}, settings=settings)  # older incumbent
     res = train_and_gate(bars, bars[-1]["date"], {"type": "drift"}, settings=settings, family="bad")
     assert res["outcome"] == "rejected" and not res["gate"]["passed"]
+    assert res["gate"]["incumbent_check"] == "compared" and res["gate"]["unseen_rows"] >= 20
     assert not res["gate"]["beats_baseline"] and not res["gate"]["beats_incumbent"]
     assert Registry(settings.models_path).current_version() == first["version"]
     assert "fallback_version" not in res
@@ -102,3 +103,15 @@ def test_cli_trains_offline_from_csv(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("MLFLOW_TRACKING_URI", raising=False)
     assert T.main([]) == 0
     assert '"outcome": "promoted"' in capsys.readouterr().out
+
+
+def test_incumbent_never_scored_on_its_own_training_rows(settings):
+    """Regression: an incumbent trained through as_of looked better in-sample and blocked every retrain."""
+    bars = signal_bars()
+    first = train_and_gate(bars, bars[-1]["date"], {"type": "test"}, settings=settings)
+    again = train_and_gate(bars, bars[-1]["date"], {"type": "manual"}, settings=settings)
+    assert again["gate"]["incumbent_check"].startswith("skipped") and again["gate"]["unseen_rows"] < 20
+    assert again["outcome"] == "promoted"
+    newer = train_and_gate(signal_bars(700), signal_bars(700)[-1]["date"], {"type": "drift"}, settings=settings)
+    assert newer["gate"]["incumbent_check"] == "compared"
+    assert newer["gate"]["holdout_start"] < first["trained_through"] <= newer["gate"]["holdout_end"]
