@@ -94,7 +94,7 @@ def test_api_page_and_subscription_endpoints(tmp_path):
     s = offline_settings(tmp_path, csv=False, AGENT_ENABLED="false")
     with TestClient(create_app(s)) as c:
         page = c.get("/")
-        assert page.status_code == 200 and "Latest prediction" in page.text
+        assert page.status_code == 200 and "Get notified" in page.text and "showModal()" in page.text
         assert c.post("/subscriptions", json={"url": "https://127.0.0.1/x"}).status_code == 422
         assert c.post("/subscriptions", json={"url": "https://8.8.8.8/x"}).status_code == 201
         assert c.post("/subscriptions", json={"url": "https://8.8.8.8/x"}).status_code == 200

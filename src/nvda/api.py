@@ -7,7 +7,7 @@ GET /metrics           Prometheus text exposition
 GET /agent/status      {roll_no, last_event_id, state, last_action, model_version, drift_detected, last_receipt_id, ...}
 
 Optional customer notifications (not part of the integration contract):
-GET /                  small landing page with links
+GET /                  page whose "Get notified" popup opens on load
 POST /subscriptions    {url}: POST every new prediction envelope to this https webhook
 DELETE /subscriptions  {url}: stop
 """
@@ -125,18 +125,44 @@ body{font:16px/1.6 system-ui,sans-serif;margin:0;background:#0f172a;color:#e2e8f
 main{max-width:40rem;margin:4rem auto;padding:0 1.25rem}
 h1{color:#5eead4;margin-bottom:.5rem}
 a{color:#fbbf24}
-ul{padding-left:1.2rem}
 .note{color:#94a3b8;font-size:.9rem}
+dialog{background:#1e293b;color:#e2e8f0;border:1px solid #5eead4;border-radius:10px;padding:1.5rem;max-width:28rem;width:90%}
+dialog::backdrop{background:rgba(2,6,23,.7)}
+h2{color:#5eead4;margin-top:0}
+input{font:inherit;width:100%;box-sizing:border-box;padding:.55rem;margin:.5rem 0 1rem;border:1px solid #475569;border-radius:6px;background:#0f172a;color:#e2e8f0}
+button{font:inherit;padding:.5rem 1rem;border-radius:6px;border:1px solid #5eead4;background:#5eead4;color:#0f172a;cursor:pointer;font-weight:600}
+button.secondary{background:transparent;color:#5eead4}
+small{color:#94a3b8}#msg{min-height:1.5em}.err{color:#f87171}.ok{color:#4ade80}
 </style></head><body><main>
 <h1>NVDA Market Intelligence</h1>
 <p>Daily estimate of the probability that NVDA closes higher in the next trading session.</p>
-<ul>
-<li><a href="/prediction/latest">Latest prediction</a></li>
-<li><a href="/agent/status">Agent status</a></li>
-<li><a href="/ready">Readiness</a> · <a href="/health">Health</a> · <a href="/metrics">Metrics</a> · <a href="/docs">API docs</a></li>
-</ul>
+<p><a href="/prediction/latest">Latest prediction</a> · <a href="/agent/status">Agent status</a> ·
+<a href="/ready">Readiness</a> · <a href="/metrics">Metrics</a> · <a href="/docs">API docs</a></p>
 <p class="note">Simulated research service, not investment advice.</p>
-</main></body></html>"""
+</main>
+<dialog id="dlg"><form id="f" method="dialog">
+<h2>Get notified</h2>
+<label for="url">Webhook URL (https)</label>
+<input id="url" type="url" required placeholder="https://example.com/hooks/nvda" autocomplete="off">
+<small>Each new prediction is POSTed to this URL as JSON, at most once per trading session.</small>
+<p id="msg" role="status"></p>
+<button type="submit">Subscribe</button> <button type="button" class="secondary" id="unsub">Unsubscribe</button>
+<button type="button" class="secondary" id="close">Close</button>
+</form></dialog>
+<script>
+const d=document.getElementById('dlg'),m=document.getElementById('msg'),u=document.getElementById('url');
+d.showModal();
+document.getElementById('close').onclick=()=>d.close();
+async function send(method){
+  if(!u.reportValidity())return;
+  const r=await fetch('/subscriptions',{method,headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u.value})});
+  const j=await r.json().catch(()=>({}));
+  m.className=r.ok?'ok':'err';
+  m.textContent=r.ok?(method==='POST'?'Subscribed. New predictions will be posted to this URL.':'Unsubscribed.'):(j.message||'Request failed');
+}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();send('POST')};
+document.getElementById('unsub').onclick=()=>send('DELETE');
+</script></body></html>"""
 
 
 def __getattr__(name):  # `uvicorn nvda.api:app` builds the app on first access, not at import
