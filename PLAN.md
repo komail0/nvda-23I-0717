@@ -303,7 +303,9 @@ Each commit is pushed immediately after creation (CI runs from C13 on).
 | T2 | done | Lead | C02 defe7c5, 13 config tests pass |
 | T3 | done | Lead | C03: v1 = 1007 rows 2013-02-08..2017-02-07, DVC md5 41d3fbba…; cache on private Release `data-cache`; tag `data-v1`; added `scripts/data_manifest.py` (manifest generator, not in original file list) |
 | T4 | done | Lead (no agent: user approves one step at a time, so no parallel work existed) | C04+C05: 42 tests pass; walk-forward on v1 selects logistic C=0.003, Brier 0.2489 vs baseline 0.2508 (all 5 folds better) |
-| T5–T16 | not started | n/a | waiting for next STEP |
+| T6 | done | Agent Runtime | C08 (client/store/agent + mock, since the agent tests use the mock) + C10 (e2e replay); 78 tests pass (verified by lead); agent smoke-tested over real HTTP against the mock: FINISHED, 4 accepted, malformed → INVALID_DATA. `metrics.py` written early by lead (shared by both agents). Agent added late-start bootstrap (train synchronously if OPEN arrives with no model) |
+| T8 | running | Agent Infra | |
+| T5, T7, T9–T16 | not started | n/a | |
 
 ## 9. Plan evolution log
 - 2026-12-05: initial plan written from Documentation.md v2.0 before implementation.
