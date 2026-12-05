@@ -446,6 +446,9 @@ class Agent:
         for k, v in (dr.get("statistics") or {}).items():
             if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v):
                 M.DRIFT_STATISTIC.labels(name=k).set(v)
+        base = (dr.get("statistics") or {}).get("perf_baseline_brier")
+        if isinstance(base, (int, float)) and math.isfinite(base):
+            M.BASELINE_BRIER.set(base)  # same matured window as the rolling model Brier
         with self._lock:
             self.pstate["drift_detected"] = detected
         outcome = "ERROR" if dr.get("error") else ("DETECTED" if detected else "NOT_DETECTED")
