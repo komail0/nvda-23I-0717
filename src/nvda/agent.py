@@ -116,6 +116,7 @@ class Agent:
             self.client = None  # offline never talks to the instructor API
         self.drift_fn = drift_fn or no_drift
         self.train_fn = train_fn
+        self.on_prediction = None  # optional hook: called once with each new decision (customer notifications)
 
         self._lock = threading.RLock()
         self._stop = threading.Event()
@@ -422,6 +423,11 @@ class Agent:
                "decided_utc": now_utc()}
         self.store.put_event(E, rec)  # persist before sending
         self.store.set_latest_prediction(payload)
+        if self.on_prediction:  # must not block or break the submission
+            try:
+                self.on_prediction(payload)
+            except Exception as e:  # noqa: BLE001
+                log.warning("on_prediction hook failed: %s", e)
         self._submit(E, rec, sess.get("deadline_utc"), t0)
 
     def _decide(self, sess, bars) -> dict:

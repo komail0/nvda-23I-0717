@@ -23,6 +23,8 @@ MATURED = Gauge("nvda_matured_predictions", "Number of predictions with a known 
 EVENTS = Counter("nvda_events_processed_total", "OPEN events processed by decision", ["decision"])
 EVIDENCE_FAILURES = Counter("nvda_evidence_delivery_failures_total", "Failed agent-evidence delivery attempts")
 POLL_ERRORS = Counter("nvda_poll_errors_total", "Failed session/bars polls", ["kind"])
+NOTIFICATIONS = Counter("nvda_customer_notifications_total", "Customer webhook notifications by outcome",
+                        ["outcome"])
 LAST_EVENT_TS = Gauge("nvda_last_event_timestamp_seconds", "Unix time of the last processed event")
 
 # expose every labelled series from the start, so dashboards show 0 instead of "no data"
@@ -32,5 +34,7 @@ for o in ("promoted", "rejected", "failed"):
     RETRAINS.labels(outcome=o)
 for d in ("PREDICTED", "ABSTAINED", "SKIPPED"):
     EVENTS.labels(decision=d)
+for o in ("sent", "failed"):
+    NOTIFICATIONS.labels(outcome=o)
 DRIFT_DETECTED.set(0)
 READY.set(0)

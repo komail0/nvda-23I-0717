@@ -68,6 +68,20 @@ You can also run the tests without Docker: `python -m venv .venv && .venv/bin/pi
 | Alertmanager | 9093 | routes every alert to Slack (webhook read from `.env`) |
 | Grafana | 3001 | provisioned "NVDA Market Intelligence" dashboard (user `admin`, password from `GRAFANA_ADMIN_PASSWORD`) |
 
+**Optional "Get notified" (customer webhooks):** open `http://localhost:8000/` and click
+*Get notified*, or call the API directly:
+
+```bash
+curl -X POST localhost:8000/subscriptions -H 'content-type: application/json' -d '{"url":"https://example.com/hook"}'
+curl -X DELETE localhost:8000/subscriptions -H 'content-type: application/json' -d '{"url":"https://example.com/hook"}'
+```
+
+Each new prediction envelope (the same JSON as `/prediction/latest`) is POSTed to every
+subscribed URL, at most once per event, in the background. Only public `https` URLs are
+accepted. Subscriptions are kept in the `nvda_models` volume, never in exported evidence.
+Notifications only fire when predictions are made, which happens in replay mode.
+Delivery counts are in `nvda_customer_notifications_total`.
+
 Port 8000 is this local service. The instructor API is a separate URL, `MARKET_API_URL`.
 
 ## Architecture
