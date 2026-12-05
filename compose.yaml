@@ -1,0 +1,137 @@
+name: nvda
+
+# Values come from .env (or the shell, which wins); defaults match .env.example.
+x-app-env: &app-env
+  ROLL_NO: ${ROLL_NO:-}            # from .env only (never hardcoded)
+  DATA_MODE: ${DATA_MODE:-offline}
+  DATASET_PATH: ${DATASET_PATH:-/data/nvda.csv}
+  MARKET_API_URL: ${MARKET_API_URL:-}
+  MARKET_API_TOKEN: ${MARKET_API_TOKEN:-}
+  SESSION_ID: ${SESSION_ID:-}
+  POLL_SECONDS: ${POLL_SECONDS:-5}
+  BARS_LIMIT: ${BARS_LIMIT:-750}
+  EVIDENCE_PATH: ${EVIDENCE_PATH:-/evidence}
+  MODELS_PATH: ${MODELS_PATH:-/models}
+  MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-http://mlflow:5000}
+  AGENT_ENABLED: ${AGENT_ENABLED:-true}
+  DRIFT_REFERENCE_WINDOW: ${DRIFT_REFERENCE_WINDOW:-}
+  DRIFT_CURRENT_WINDOW: ${DRIFT_CURRENT_WINDOW:-}
+  DRIFT_KS_PVALUE: ${DRIFT_KS_PVALUE:-}
+
+services:
+  app:
+    build: .
+    image: ghcr.io/komail0/nvda-23i-0717:local
+    environment: *app-env
+    ports:
+      - "8000:8000"
+    volumes:
+      - evidence:/evidence
+      - models:/models
+      - ./data:/data:ro
+    # start after MLflow, but don't wait for it to be healthy: the app tolerates MLflow being down
+    depends_on:
+      mlflow:
+        condition: service_started
+    restart: unless-stopped
+    networks: [nvda]
+
+  mock:
+    profiles: ["mock"]
+    build: .
+    image: ghcr.io/komail0/nvda-23i-0717:local
+    command: ["uvicorn", "mock.mock_server:app", "--host", "0.0.0.0", "--port", "9000"]
+    environment:
+      MOCK_TOKEN: ${MOCK_TOKEN:-mock-token}
+      MOCK_SESSION_ID: ${MOCK_SESSION_ID:-mock-session}
+      MOCK_DATASET: /data/nvda.csv
+      MOCK_EVENTS: ${MOCK_EVENTS:-}
+      MOCK_SCENARIO: ${MOCK_SCENARIO:-}
+      MOCK_AUTO_ADVANCE_SECONDS: ${MOCK_AUTO_ADVANCE_SECONDS:-20}
+      MOCK_WINDOW_SECONDS: ${MOCK_WINDOW_SECONDS:-90}
+    volumes:
+      - ./data:/data:ro
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+    networks: [nvda]
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.0
+    command:
+      - mlflow
+      - server
+      - --host=0.0.0.0
+      - --port=5000
+      - --backend-store-uri=sqlite:////mlflow/mlflow.db
+      - --artifacts-destination=/mlflow/artifacts
+      - --serve-artifacts
+      # host-header protection: accept the in-network name and the host-mapped port
+      - --allowed-hosts=mlflow:5000,mlflow,localhost:5001,127.0.0.1:5001,localhost
+      - --cors-allowed-origins=http://localhost:5001,http://127.0.0.1:5001
+    ports:
+      - "5001:5000"
+    volumes:
+      - mlflow:/mlflow
+    restart: unless-stopped
+    networks: [nvda]
+
+  prometheus:
+    image: prom/prometheus:v3.8.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --web.enable-lifecycle
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus:/prometheus
+    restart: unless-stopped
+    networks: [nvda]
+
+  alertmanager:
+    image: prom/alertmanager:v0.29.0
+    entrypoint: ["/bin/sh", "/etc/alertmanager/entrypoint.sh"]
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    environment:
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./monitoring/alertmanager-entrypoint.sh:/etc/alertmanager/entrypoint.sh:ro
+      - alertmanager:/alertmanager
+    restart: unless-stopped
+    networks: [nvda]
+
+  grafana:
+    image: grafana/grafana:12.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    depends_on: [prometheus]
+    restart: unless-stopped
+    networks: [nvda]
+
+volumes:
+  evidence:
+  models:
+  mlflow:
+  prometheus:
+  alertmanager:
+  grafana:
+
+networks:
+  nvda:

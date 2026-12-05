@@ -350,7 +350,7 @@ def create_app(bars: list[dict] | None = None, dataset: str | None = None, token
 
 
 def create_app_from_env() -> FastAPI:
-    env = os.environ.get
+    env = lambda k, d=None: os.environ.get(k) or d  # noqa: E731 - compose passes unset keys as ""
     return create_app(
         dataset=env("MOCK_DATASET", "/data/nvda.csv"), token=env("MOCK_TOKEN", "mock-token"),
         session_id=env("MOCK_SESSION_ID", "mock-session"), warmup_until=env("MOCK_WARMUP_UNTIL") or None,
