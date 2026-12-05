@@ -38,7 +38,7 @@ Implemented in `src/nvda/train.py` (`train_and_gate`); thresholds in `config.POL
 | 2 | `trained_through <= as_of` | No future information (contract) |
 | 3 | All holdout probabilities finite and in [0,1] | Contract validity of what we would submit |
 | 4 | Holdout Brier <= baseline Brier + 0.005 on the same chronological holdout (last 20% of labeled rows; the candidate is fit on the earlier 80%) | The instructor scores Brier relative to this baseline; the model must not be materially worse than the free alternative |
-| 5 | Holdout Brier <= incumbent Brier + 0.005 (if an ML model serves) | A retrain must not degrade the serving model |
+| 5 | Brier <= incumbent Brier + 0.005, measured only on holdout rows dated >= the incumbent's `trained_through` (rows it never trained on); skipped and recorded if fewer than 20 such rows | A retrain must not degrade the serving model, and the comparison must be out-of-sample for **both** models (see debugging log, 2026-12-05) |
 | 6 | Stored artifact reloads (sha256 verified) and reproduces the holdout probabilities | The promoted file is what actually serves |
 
 - **Why a 0.005 margin, not 0:** with ~200 holdout rows the standard error of a Brier difference between two near-constant models is about 0.003–0.005, so a strict `<` would reject on noise as often as on real degradation. 0.005 is about one standard error. Real degradation (e.g. a model that ignores a regime change) costs far more: the deliberately bad test model is worse by >0.15.
@@ -68,3 +68,7 @@ Implemented in `src/nvda/drift.py` (`check_drift`, the agent's drift_fn). Thresh
 ## 9. Monitoring and alerting
 ## 10. Risks and limitations
 ## 11. Debugging log
+- **2026-12-05, gate compared an in-sample incumbent (fixed).** In the deployed stack, `make train` on unchanged data was *rejected*: the incumbent `nvda-v1` scored Brier 0.2416 on the holdout rows, but it had been trained on those rows (in-sample), while the candidate scored 0.2470 honestly out-of-sample. The same bias would block legitimate retrains after drift. Fix: compare against the incumbent only on holdout rows after its training cutoff (>= 20 required, else skipped and recorded). Regression test: `test_incumbent_never_scored_on_its_own_training_rows`.
+- **2026-12-05, first startup run missing from MLflow (fixed).** On `docker compose up` the app trained its bootstrap model about 1 s after the MLflow container started, before the server accepted connections. The fail-safe worked (model promoted, run id null) but lineage was lost. Fix: `tracking.log_run` retries refused connections up to 4 times, 5 s apart (<= 15 s extra, still inside an event window). Rejected alternative: making the app wait for MLflow `service_healthy`; if MLflow ever broke, the predictor would never start.
+- **2026-12-05, mock crashed on empty env values (fixed before commit).** Compose passes unset keys as `""`; `int("")` raised. Empty values now fall back to defaults.
+- **2026-12-05, baseline lost to the first model attempt (design change).** Logistic C=0.1 lost to the baseline out-of-sample; resolved by the regularization grid (§4).

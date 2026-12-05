@@ -307,7 +307,9 @@ Each commit is pushed immediately after creation (CI runs from C13 on).
 | T8 | done | Agent Infra + Lead | C11–C13. Agent verified configs (promtool/amtool SUCCESS, 6 rules), 4 support services healthy, volumes survive `down`. Lead verified app image (820 MB, uid 1000) runs the suite: 92 passed, 1 skipped. Lead fixes: mock crashed on empty env values from compose (`int("")`); removed hardcoded ROLL_NO default from compose. Agent overran its budget waiting on a ~1 GB Grafana pull |
 | T7 | done | Lead | C06: tracking.py (MLflow, fail-fast, file-store opt-in when no server), train.py (gate + baseline fallback + CLI), test_promotion (7). Real v1 run: promoted nvda-v1, holdout Brier 0.2470 vs baseline 0.2458 (passes within margin), 8.5 s. Agent tweak: reload after a rejected first candidate (baseline fallback) |
 | T5 | done | Lead (agent not needed) | C07: drift.py + test_drift (8). Thresholds measured on full NVDA history; volume-change KS replaced by volume-level ratio (0.4–2.5) |
-| T9–T16 | not started | n/a | |
+| T9 | done | Lead | C09 api.py + test_api (6); lifespan starts the agent; models promoted outside the agent (`make train`) are reloaded on the next request |
+| T10 | done | Lead | `docker compose up --build -d`: 5 services up, app healthy; offline agent bootstraps nvda-v1 and logs the MLflow run (DVC md5 as data version); Prometheus target up; Grafana proxies queries; Alertmanager config hides the webhook; `make test` in image 98 passed/1 skipped; `make train` → nvda-v2 promoted and served without restart; down/up keeps all volumes and the model. Two bugs found and fixed (gate in-sample incumbent; MLflow startup race), then step-7 volumes reset for clean lineage |
+| T11–T16 | not started | n/a | |
 
 ## 9. Plan evolution log
 - 2026-12-05: initial plan written from Documentation.md v2.0 before implementation.
