@@ -550,6 +550,8 @@ class Agent:
                 "candidate_version": res.get("version"), "incumbent_version": old.get("version") if old else None,
                 "gate": res.get("gate"), "serving_version": self.meta.get("version") if self.meta else None},
                 event_id)
+        if self.model is None:  # a rejected first candidate still promotes the baseline fallback
+            self.reload_model()
         if outcome == "blocked":
             M.RETRAIN_BLOCKED.inc()
         else:
