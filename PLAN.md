@@ -302,7 +302,8 @@ Each commit is pushed immediately after creation (CI runs from C13 on).
 | T1 | done | Lead | private repo + first commit 0d4cd7e; instructor `abdullahbinzahid-cloud` invited (personal repos only allow write-level collaborators); 2nd instructor email has no public GitHub match → user invites via web |
 | T2 | done | Lead | C02 defe7c5, 13 config tests pass |
 | T3 | done | Lead | C03: v1 = 1007 rows 2013-02-08..2017-02-07, DVC md5 41d3fbba…; cache on private Release `data-cache`; tag `data-v1`; added `scripts/data_manifest.py` (manifest generator, not in original file list) |
-| T4–T16 | not started | n/a | waiting for next STEP |
+| T4 | done | Lead (no agent: user approves one step at a time, so no parallel work existed) | C04+C05: 42 tests pass; walk-forward on v1 selects logistic C=0.003, Brier 0.2489 vs baseline 0.2508 (all 5 folds better) |
+| T5–T16 | not started | n/a | waiting for next STEP |
 
 ## 9. Plan evolution log
 - 2026-12-05: initial plan written from Documentation.md v2.0 before implementation.
