@@ -14,6 +14,8 @@ Roll number `23I-0717`. Plan: [PLAN.md](PLAN.md). Rationale and measured results
 
 **Live service: [http://13.70.25.17:8000](http://13.70.25.17:8000)** (Azure VM, eastasia; offline mode until the replay credentials are set)
 
+**"Get notified" popup (works from anywhere): [http://13.70.25.17:8000/](http://13.70.25.17:8000/)**. Click *Get notified*, enter an `https://` webhook URL, and every new prediction is POSTed to it.
+
 | Endpoint | Live link |
 |---|---|
 | Home page with **Get notified** popup | **[http://13.70.25.17:8000/](http://13.70.25.17:8000/)** |
