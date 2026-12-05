@@ -1,0 +1,61 @@
+{
+  "seq": 1796455561505826522,
+  "state": "delivered",
+  "attempts": 1,
+  "receipt": {
+    "receipt_id": "d6cc486527bf4876b9be2ba01eab8c7a",
+    "accepted_at": "2026-12-05T07:26:02Z",
+    "status": "ACCEPTED"
+  },
+  "payload": {
+    "schema_version": "1.0",
+    "roll_no": "23I-0717",
+    "session_id": "mock-session",
+    "event_id": null,
+    "evidence_id": "session-b1-QUALITY_CHECK-1",
+    "timestamp_utc": "2026-12-05T07:26:01Z",
+    "action": "QUALITY_CHECK",
+    "outcome": "PASS",
+    "model_version": "nvda-v1",
+    "details": {
+      "gate": {
+        "labeled_rows": 729,
+        "min_train_rows": 300,
+        "holdout_rows": 146,
+        "holdout_start": "2017-05-26",
+        "holdout_end": "2017-12-21",
+        "trained_through": "2017-12-22",
+        "as_of": "2017-12-22",
+        "cutoff_ok": true,
+        "probs_valid": true,
+        "candidate_brier": 0.24830529304174667,
+        "baseline_brier": 0.2523953576864536,
+        "margin_vs_baseline": 0.005,
+        "beats_baseline": true,
+        "incumbent_version": null,
+        "incumbent_brier": null,
+        "candidate_brier_on_unseen": null,
+        "unseen_rows": 0,
+        "min_unseen_rows": 20,
+        "incumbent_check": "skipped: no ML incumbent",
+        "margin_vs_incumbent": 0.005,
+        "beats_incumbent": true,
+        "reload_ok": true,
+        "passed": true
+      },
+      "candidate_version": "nvda-v1",
+      "candidate_metrics": {
+        "n": 146,
+        "accuracy": 0.5547945205479452,
+        "balanced_accuracy": 0.5,
+        "brier": 0.24830529304174667,
+        "log_loss": 0.6897468445625866,
+        "coverage": 1.0,
+        "up_rate": 0.5547945205479452,
+        "pred_up_rate": 1.0
+      },
+      "incumbent_version": null,
+      "incumbent_metrics": null
+    }
+  }
+}

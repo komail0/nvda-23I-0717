@@ -1,0 +1,28 @@
+{
+  "seq": 1796455649862317630,
+  "state": "delivered",
+  "attempts": 1,
+  "receipt": {
+    "receipt_id": "2597a81e8cf84996a186b4ce29ad39c3",
+    "accepted_at": "2026-12-05T07:27:30Z",
+    "status": "ACCEPTED"
+  },
+  "payload": {
+    "schema_version": "1.0",
+    "roll_no": "23I-0717",
+    "session_id": "mock-session",
+    "event_id": "evt-0008",
+    "evidence_id": "evt-0008-ABSTAIN-1",
+    "timestamp_utc": "2026-12-05T07:27:29Z",
+    "action": "ABSTAIN",
+    "outcome": "INVALID_DATA",
+    "model_version": "nvda-v1",
+    "details": {
+      "reason_code": "INVALID_DATA",
+      "as_of_valid": false,
+      "n_history": 757,
+      "model_loaded": true,
+      "data_sha256": "4381c180a9a486486749a96e2398e3c53ffdd3cba4986afb7c894b5948579262"
+    }
+  }
+}

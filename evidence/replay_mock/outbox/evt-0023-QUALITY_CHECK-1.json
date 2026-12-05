@@ -1,0 +1,71 @@
+{
+  "seq": 1796455831318664409,
+  "state": "delivered",
+  "attempts": 1,
+  "receipt": {
+    "receipt_id": "8c5a069bbee2497fa6fa2670730dc5e4",
+    "accepted_at": "2026-12-05T07:30:32Z",
+    "status": "ACCEPTED"
+  },
+  "payload": {
+    "schema_version": "1.0",
+    "roll_no": "23I-0717",
+    "session_id": "mock-session",
+    "event_id": "evt-0023",
+    "evidence_id": "evt-0023-QUALITY_CHECK-1",
+    "timestamp_utc": "2026-12-05T07:30:31Z",
+    "action": "QUALITY_CHECK",
+    "outcome": "PASS",
+    "model_version": "nvda-v2",
+    "details": {
+      "gate": {
+        "labeled_rows": 752,
+        "min_train_rows": 300,
+        "holdout_rows": 151,
+        "holdout_start": "2017-06-22",
+        "holdout_end": "2018-01-26",
+        "trained_through": "2018-01-29",
+        "as_of": "2018-01-29",
+        "cutoff_ok": true,
+        "probs_valid": true,
+        "candidate_brier": 0.24535502263181577,
+        "baseline_brier": 0.24949595290654888,
+        "margin_vs_baseline": 0.005,
+        "beats_baseline": true,
+        "incumbent_version": "nvda-v1",
+        "incumbent_brier": 0.22476774066627697,
+        "candidate_brier_on_unseen": 0.2212254806888848,
+        "unseen_rows": 23,
+        "min_unseen_rows": 20,
+        "incumbent_check": "compared",
+        "margin_vs_incumbent": 0.005,
+        "beats_incumbent": true,
+        "reload_ok": true,
+        "passed": true
+      },
+      "candidate_version": "nvda-v2",
+      "candidate_metrics": {
+        "n": 151,
+        "accuracy": 0.5695364238410596,
+        "balanced_accuracy": 0.5,
+        "brier": 0.24535502263181577,
+        "log_loss": 0.6838158141243179,
+        "coverage": 1.0,
+        "up_rate": 0.5695364238410596,
+        "pred_up_rate": 1.0
+      },
+      "incumbent_version": "nvda-v1",
+      "incumbent_metrics": {
+        "version": "nvda-v1",
+        "n": 23,
+        "accuracy": 0.6956521739130435,
+        "balanced_accuracy": 0.5,
+        "brier": 0.22476774066627697,
+        "log_loss": 0.6423310649010058,
+        "coverage": 1.0,
+        "up_rate": 0.6956521739130435,
+        "pred_up_rate": 1.0
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "seq": 1796455649789326464,
+  "state": "delivered",
+  "attempts": 1,
+  "receipt": {
+    "receipt_id": "ce44b6f30355426092f739998f61dab7",
+    "accepted_at": "2026-12-05T07:27:29Z",
+    "status": "ACCEPTED"
+  },
+  "payload": {
+    "schema_version": "1.0",
+    "roll_no": "23I-0717",
+    "session_id": "mock-session",
+    "event_id": "evt-0008",
+    "evidence_id": "evt-0008-VALIDATE-1",
+    "timestamp_utc": "2026-12-05T07:27:29Z",
+    "action": "VALIDATE",
+    "outcome": "FAIL",
+    "model_version": "nvda-v1",
+    "details": {
+      "n_bars": 750,
+      "n_valid": 749,
+      "n_failures": 1,
+      "failures": [
+        {
+          "date": "2018-01-05",
+          "rule": "missing_field",
+          "detail": "close"
+        }
+      ]
+    }
+  }
+}

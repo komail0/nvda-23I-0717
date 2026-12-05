@@ -1,0 +1,47 @@
+{
+  "seq": 1796455831308473182,
+  "state": "delivered",
+  "attempts": 1,
+  "receipt": {
+    "receipt_id": "2b3a24c5958e447c940472f7a1a1a802",
+    "accepted_at": "2026-12-05T07:30:32Z",
+    "status": "ACCEPTED"
+  },
+  "payload": {
+    "schema_version": "1.0",
+    "roll_no": "23I-0717",
+    "session_id": "mock-session",
+    "event_id": "evt-0023",
+    "evidence_id": "evt-0023-TRAIN-1",
+    "timestamp_utc": "2026-12-05T07:30:31Z",
+    "action": "TRAIN",
+    "outcome": "COMPLETED",
+    "model_version": "nvda-v2",
+    "details": {
+      "trigger": {
+        "type": "drift",
+        "event_id": "evt-0023",
+        "trigger_evidence_id": "evt-0023-DRIFT_CHECK-1",
+        "reason": "data: volume level; performance: no performance drift",
+        "statistics": {
+          "ks_return_stat": 0.358,
+          "ks_return_p": 0.012750884913961348,
+          "volatility_ratio": 1.4509626088531136,
+          "volume_ratio": 3.254040867770516,
+          "perf_matured": 21,
+          "perf_window_n": 20,
+          "perf_model_brier": 0.22464160359240976,
+          "perf_baseline_brier": 0.22526388888888885
+        }
+      },
+      "as_of": "2018-01-29",
+      "n_bars": 773,
+      "data_sha256": "a77847613948482ef74f22a9394cd2c5c358b3185595402624eb574f35233fe4",
+      "label_cutoff": "2018-01-29",
+      "candidate_version": "nvda-v2",
+      "mlflow_run_id": "1283285360d5482fa4ced2108a10805b",
+      "error": null,
+      "result": "promoted"
+    }
+  }
+}

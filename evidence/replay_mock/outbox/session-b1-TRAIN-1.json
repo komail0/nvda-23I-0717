@@ -1,0 +1,35 @@
+{
+  "seq": 1796455561499040304,
+  "state": "delivered",
+  "attempts": 1,
+  "receipt": {
+    "receipt_id": "1182882fbbc54d3d925713ea86ead18c",
+    "accepted_at": "2026-12-05T07:26:02Z",
+    "status": "ACCEPTED"
+  },
+  "payload": {
+    "schema_version": "1.0",
+    "roll_no": "23I-0717",
+    "session_id": "mock-session",
+    "event_id": null,
+    "evidence_id": "session-b1-TRAIN-1",
+    "timestamp_utc": "2026-12-05T07:26:01Z",
+    "action": "TRAIN",
+    "outcome": "COMPLETED",
+    "model_version": "nvda-v1",
+    "details": {
+      "trigger": {
+        "type": "startup",
+        "source": "warmup"
+      },
+      "as_of": "2017-12-22",
+      "n_bars": 750,
+      "data_sha256": "a677bb964a8b8e885d213f3cd7f1d9569a87ea31548f45765c3bc203e0cf86a9",
+      "label_cutoff": "2017-12-22",
+      "candidate_version": "nvda-v1",
+      "mlflow_run_id": null,
+      "error": null,
+      "result": "promoted"
+    }
+  }
+}

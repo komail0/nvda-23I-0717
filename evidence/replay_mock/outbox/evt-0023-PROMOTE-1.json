@@ -1,0 +1,32 @@
+{
+  "seq": 1796455831335446512,
+  "state": "delivered",
+  "attempts": 1,
+  "receipt": {
+    "receipt_id": "59a7b89c10934268944391de54e1a21b",
+    "accepted_at": "2026-12-05T07:30:32Z",
+    "status": "ACCEPTED"
+  },
+  "payload": {
+    "schema_version": "1.0",
+    "roll_no": "23I-0717",
+    "session_id": "mock-session",
+    "event_id": "evt-0023",
+    "evidence_id": "evt-0023-PROMOTE-1",
+    "timestamp_utc": "2026-12-05T07:30:31Z",
+    "action": "PROMOTE",
+    "outcome": "PROMOTED",
+    "model_version": "nvda-v2",
+    "details": {
+      "old_version": "nvda-v1",
+      "old_sha256": "0a5e8ef999bf9b55af707ac0e0c14dc78829c3c00aeafae84dc15d32b30987a0",
+      "new_version": "nvda-v2",
+      "new_sha256": "6a7d575545bfe141314854e14ec6dfc12f868a9ba5399b28ea5520514a8fdc3b",
+      "serving_version": "nvda-v2",
+      "serving_sha256": "6a7d575545bfe141314854e14ec6dfc12f868a9ba5399b28ea5520514a8fdc3b",
+      "serving_confirmed": true,
+      "trained_through": "2018-01-29",
+      "registry_pointer": "current.json"
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "seq": 1796455782169911060,
+  "state": "delivered",
+  "attempts": 1,
+  "receipt": {
+    "receipt_id": "d9b16ef8ce864a818faf33778abd3819",
+    "accepted_at": "2026-12-05T07:29:42Z",
+    "status": "ACCEPTED"
+  },
+  "payload": {
+    "schema_version": "1.0",
+    "roll_no": "23I-0717",
+    "session_id": "mock-session",
+    "event_id": "evt-0019",
+    "evidence_id": "evt-0019-DRIFT_CHECK-1",
+    "timestamp_utc": "2026-12-05T07:29:42Z",
+    "action": "DRIFT_CHECK",
+    "outcome": "NOT_DETECTED",
+    "model_version": "nvda-v1",
+    "details": {
+      "detected": false,
+      "actionable": false,
+      "statistics": {
+        "ks_return_stat": 0.254,
+        "ks_return_p": 0.1550168152505036,
+        "volatility_ratio": 1.2116008955975663,
+        "volume_ratio": 1.1890684509063092,
+        "perf_matured": 17
+      },
+      "thresholds": {
+        "ks_pvalue": 0.01,
+        "volatility_ratio_low": 0.5,
+        "volatility_ratio_high": 2.0,
+        "volume_ratio_low": 0.4,
+        "volume_ratio_high": 2.5,
+        "perf_brier_margin": 0.05,
+        "perf_min_matured": 20,
+        "cooldown_events": 10
+      },
+      "window": {
+        "current_start": "2017-12-22",
+        "current_end": "2018-01-23",
+        "current_n": 20,
+        "reference_start": "2016-12-27",
+        "reference_end": "2017-12-21",
+        "reference_n": 250
+      },
+      "reason": "data: no data drift; performance: 17 matured < 20",
+      "n_matured": 17,
+      "reference_end": "2017-12-22"
+    }
+  }
+}

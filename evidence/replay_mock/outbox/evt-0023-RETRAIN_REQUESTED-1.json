@@ -1,0 +1,41 @@
+{
+  "seq": 1796455829683186784,
+  "state": "delivered",
+  "attempts": 1,
+  "receipt": {
+    "receipt_id": "b7658bac4aa7490791e83d395e1c4bf0",
+    "accepted_at": "2026-12-05T07:30:30Z",
+    "status": "ACCEPTED"
+  },
+  "payload": {
+    "schema_version": "1.0",
+    "roll_no": "23I-0717",
+    "session_id": "mock-session",
+    "event_id": "evt-0023",
+    "evidence_id": "evt-0023-RETRAIN_REQUESTED-1",
+    "timestamp_utc": "2026-12-05T07:30:29Z",
+    "action": "RETRAIN_REQUESTED",
+    "outcome": "STARTED",
+    "model_version": "nvda-v1",
+    "details": {
+      "trigger": {
+        "type": "drift",
+        "event_id": "evt-0023",
+        "trigger_evidence_id": "evt-0023-DRIFT_CHECK-1",
+        "reason": "data: volume level; performance: no performance drift",
+        "statistics": {
+          "ks_return_stat": 0.358,
+          "ks_return_p": 0.012750884913961348,
+          "volatility_ratio": 1.4509626088531136,
+          "volume_ratio": 3.254040867770516,
+          "perf_matured": 21,
+          "perf_window_n": 20,
+          "perf_model_brier": 0.22464160359240976,
+          "perf_baseline_brier": 0.22526388888888885
+        }
+      },
+      "as_of": "2018-01-29",
+      "n_bars": 773
+    }
+  }
+}

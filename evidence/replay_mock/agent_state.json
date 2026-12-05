@@ -1,0 +1,174 @@
+{
+  "boot": 1,
+  "drift_state": {
+    "active": true,
+    "events_since_alert": 1
+  },
+  "ledger": [
+    {
+      "event_id": "evt-0001",
+      "as_of": "2017-12-26",
+      "target_date": "2017-12-27",
+      "probability_up": 0.5476248239825142,
+      "outcome": 0
+    },
+    {
+      "event_id": "evt-0002",
+      "as_of": "2017-12-27",
+      "target_date": "2017-12-28",
+      "probability_up": 0.5466203785179229,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0003",
+      "as_of": "2017-12-28",
+      "target_date": "2017-12-29",
+      "probability_up": 0.5319546775058226,
+      "outcome": 0
+    },
+    {
+      "event_id": "evt-0004",
+      "as_of": "2017-12-29",
+      "target_date": "2018-01-02",
+      "probability_up": 0.5562641731133734,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0005",
+      "as_of": "2018-01-02",
+      "target_date": "2018-01-03",
+      "probability_up": 0.5516513795789256,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0006",
+      "as_of": "2018-01-03",
+      "target_date": "2018-01-04",
+      "probability_up": 0.5834373532780656,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0007",
+      "as_of": "2018-01-04",
+      "target_date": "2018-01-05",
+      "probability_up": 0.5640709334481386,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0009",
+      "as_of": "2018-01-08",
+      "target_date": "2018-01-09",
+      "probability_up": 0.570105622162062,
+      "outcome": 0
+    },
+    {
+      "event_id": "evt-0010",
+      "as_of": "2018-01-09",
+      "target_date": "2018-01-10",
+      "probability_up": 0.5540863384723328,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0011",
+      "as_of": "2018-01-10",
+      "target_date": "2018-01-11",
+      "probability_up": 0.5543147159030991,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0012",
+      "as_of": "2018-01-11",
+      "target_date": "2018-01-12",
+      "probability_up": 0.5352935855962216,
+      "outcome": 0
+    },
+    {
+      "event_id": "evt-0013",
+      "as_of": "2018-01-12",
+      "target_date": "2018-01-16",
+      "probability_up": 0.571645399286242,
+      "outcome": 0
+    },
+    {
+      "event_id": "evt-0014",
+      "as_of": "2018-01-16",
+      "target_date": "2018-01-17",
+      "probability_up": 0.5919681995484553,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0015",
+      "as_of": "2018-01-17",
+      "target_date": "2018-01-18",
+      "probability_up": 0.5652155400727676,
+      "outcome": 0
+    },
+    {
+      "event_id": "evt-0016",
+      "as_of": "2018-01-18",
+      "target_date": "2018-01-19",
+      "probability_up": 0.5649640641525908,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0017",
+      "as_of": "2018-01-19",
+      "target_date": "2018-01-22",
+      "probability_up": 0.5661877009943579,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0018",
+      "as_of": "2018-01-22",
+      "target_date": "2018-01-23",
+      "probability_up": 0.5657784825842443,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0019",
+      "as_of": "2018-01-23",
+      "target_date": "2018-01-24",
+      "probability_up": 0.5493431767615337,
+      "outcome": 0
+    },
+    {
+      "event_id": "evt-0020",
+      "as_of": "2018-01-24",
+      "target_date": "2018-01-25",
+      "probability_up": 0.5880661941749892,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0021",
+      "as_of": "2018-01-25",
+      "target_date": "2018-01-26",
+      "probability_up": 0.5666724385154004,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0022",
+      "as_of": "2018-01-26",
+      "target_date": "2018-01-29",
+      "probability_up": 0.5574869948893223,
+      "outcome": 1
+    },
+    {
+      "event_id": "evt-0023",
+      "as_of": "2018-01-29",
+      "target_date": "2018-01-30",
+      "probability_up": 0.5612987612812641,
+      "outcome": 0
+    },
+    {
+      "event_id": "evt-0024",
+      "as_of": "2018-01-30",
+      "target_date": "2018-01-31",
+      "probability_up": 0.6057347201272135,
+      "outcome": 1
+    }
+  ],
+  "retrain_pending": false,
+  "last_event_id": "evt-0024",
+  "last_receipt_id": "548448543a3e4b3b83b53e5fc766263a",
+  "drift_detected": true
+}

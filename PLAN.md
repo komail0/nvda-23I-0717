@@ -309,7 +309,10 @@ Each commit is pushed immediately after creation (CI runs from C13 on).
 | T5 | done | Lead (agent not needed) | C07: drift.py + test_drift (8). Thresholds measured on full NVDA history; volume-change KS replaced by volume-level ratio (0.4–2.5) |
 | T9 | done | Lead | C09 api.py + test_api (6); lifespan starts the agent; models promoted outside the agent (`make train`) are reloaded on the next request |
 | T10 | done | Lead | `docker compose up --build -d`: 5 services up, app healthy; offline agent bootstraps nvda-v1 and logs the MLflow run (DVC md5 as data version); Prometheus target up; Grafana proxies queries; Alertmanager config hides the webhook; `make test` in image 98 passed/1 skipped; `make train` → nvda-v2 promoted and served without restart; down/up keeps all volumes and the model. Two bugs found and fixed (gate in-sample incumbent; MLflow startup race), then step-7 volumes reset for clean lineage |
-| T11–T16 | not started | n/a | |
+| T11 | done | Lead | C14: snapshot v2 (1259 rows, md5 42b76342), tag data-v2, release cache v1+v2; `make train` → nvda-v3 promoted; fresh OOS check: old model 0.2444 vs baseline 0.2499 on unseen 2017-18 rows; manifests + MLflow export (3 runs) |
+| T12 | done | Lead | C15: mock replay (isolated compose project) 24/24 accepted, 1 INVALID_DATA abstention, drift at evt-0023 → background retrain → promoted, 33/33 evidence accepted; Slack: 3 alerts delivered + user screenshot; Grafana screenshot via Playwright; fix: nvda_baseline_brier was never set |
+| T15 | running | Agent Infra | k8s |
+| T13, T14, T16 | not started | n/a | |
 
 ## 9. Plan evolution log
 - 2026-12-05: initial plan written from Documentation.md v2.0 before implementation.
